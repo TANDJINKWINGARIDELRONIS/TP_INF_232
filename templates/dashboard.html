@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <title>Document</title>
+</head>
+
+<body>
+    <!-- ── NAV ──────────────────────────────────  ─────────────────────────────── -->
+    <nav class="nav">
+        <div class="nav-inner">
+            <a href="/" class="nav-logo"><i class="fas fa-wind"></i> Health<span>Watch</span></a>
+            <div class="nav-links">
+                <a href="/">Analyser</a>
+                <a href="/Historiques">Historique</a>
+                <a href="/dashboard" class="active">Dashboard</a>
+            </div>
+        </div>
+    </nav>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-container">
+        {% for category, message in messages %}
+        <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <header class="page-header">
+        <div>
+            <h1 class="page-title">Dashboard santé</h1>
+            <p class="page-subtitle">{{ stats.count }} enregistrement{{ 's' if stats.count != 1 }} analysé{{ 's' if
+                stats.count != 1 }}</p>
+        </div>
+        <a href="{{ url_for('index') }}" class="btn btn-primary">
+            + Nouvelle entrée
+        </a>
+    </header>
+
+    {% if stats.count == 0 %}
+    <!-- Empty state -->
+    <div class="empty-state">
+        <div class="empty-icon">
+            <svg viewBox="0 0 80 80" fill="none">
+                <circle cx="40" cy="40" r="38" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4" />
+                <polyline points="18,40 28,28 38,50 48,34 58,44 66,38" stroke="currentColor" stroke-width="3"
+                    stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+        </div>
+        <h2>Aucune donnée disponible</h2>
+        <p>Ajoutez votre première entrée pour commencer l'analyse.</p>
+        <a href="{{ url_for('index') }}" class="btn btn-primary">Commencer maintenant</a>
+    </div>
+
+    {% else %}
+
+    <!-- ── KPI Cards ─────────────────────────────────────── -->
+    <div class="kpi-grid">
+        <div class="kpi-card kpi-blue">
+            <div class="kpi-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                </svg>
+            </div>
+            <div class="kpi-body">
+                <div class="kpi-label">Fréquence cardiaque moy.</div>
+                <div class="kpi-value">{{ stats.avg_hr }} <span class="kpi-unit">bpm</span></div>
+                <div class="kpi-range">{{ stats.min_hr }} – {{ stats.max_hr }} bpm</div>
+            </div>
+        </div>
+
+        <div class="kpi-card kpi-green">
+            <div class="kpi-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+                </svg>
+            </div>
+            <div class="kpi-body">
+                <div class="kpi-label">Activité physique moy.</div>
+                <div class="kpi-value">{{ stats.avg_activity }} <span class="kpi-unit">min/j</span></div>
+            </div>
+        </div>
+
+        <div class="kpi-card kpi-teal">
+            <div class="kpi-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                </svg>
+            </div>
+            <div class="kpi-body">
+                <div class="kpi-label">Sommeil moyen</div>
+                <div class="kpi-value">{{ stats.avg_sleep }} <span class="kpi-unit">h</span></div>
+            </div>
+        </div>
+
+        <div class="kpi-card kpi-navy">
+            <div class="kpi-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+                </svg>
+            </div>
+            <div class="kpi-body">
+                <div class="kpi-label">IMC moyen</div>
+                <div class="kpi-value">{{ stats.avg_bmi }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Prediction Card ───────────────────────────────── -->
+    <div class="prediction-card">
+        <div class="prediction-header">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+            </svg>
+            <span>Prédiction par régression linéaire</span>
+        </div>
+        <div class="prediction-body">
+            <div class="prediction-formula">
+                FC = <em>{{ regression.a }}</em> × activité + <em>{{ regression.b }}</em>
+            </div>
+            <div class="prediction-result">
+                <span class="pred-label">Pour {{ regression.at_activity }} min/j d'activité :</span>
+                <span class="pred-value">{{ regression.prediction }} <small>bpm estimés</small></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Charts ────────────────────────────────────────── -->
+    <div class="charts-grid">
+        <div class="chart-card">
+            <div class="chart-card-header">
+                <h3>Activité vs Rythme cardiaque</h3>
+                <span class="chart-badge">Scatter + Régression</span>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="scatterChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <div class="chart-card-header">
+                <h3>Distribution FC</h3>
+                <span class="chart-badge">Histogramme</span>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="histChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+</body>
+
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <title>Document</title>
+</head>
+
+<body>
+    <!-- ── NAV ───────────────────────────────────────────────────────────────── -->
+    <nav class="nav">
+        <div class="nav-inner">
+            <a href="/" class="nav-logo"><i class="fas fa-wind"></i> Health<span>Watch</span></a>
+            <div class="nav-links">
+                <a href="/">Analyser</a>
+                <a href="/Historiques" class="active">Historique</a>
+                <a href="/dashboard">Dashboard</a>
+            </div>
+        </div>
+    </nav>
+    <div class="table-card">
+        <div class="table-header">
+            <h3>Données enregistrées</h3>
+            <span class="record-count">{{ stats.count }} enregistrement{{ 's' if stats.count != 1 }}</span>
+        </div>
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Âge</th>
+                        <th>Genre</th>
+                        <th>Activité (min)</th>
+                        <th>Sommeil (h)</th>
+                        <th>Stress</th>
+                        <th>Poids (kg)</th>
+                        <th>Taille (m)</th>
+                        <th>IMC</th>
+                        <th>Catégorie</th>
+                        <th>FC (bpm)</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in records %}
+                    <tr id="row-{{ r.id }}">
+                        <td class="td-id">{{ r.id }}</td>
+                        <td>{{ r.age }}</td>
+                        <td>
+                            <span class="gender-badge gender-{{ r.gender|lower }}">{{ r.gender }}</span>
+                        </td>
+                        <td>{{ r.activity }}</td>
+                        <td>{{ r.sleep }}</td>
+                        <td>
+                            <div
+                                class="stress-dot stress-{{ 'low' if r.stress <= 3 else ('mid' if r.stress <= 6 else 'high') }}">
+                                {{ r.stress }}
+                            </div>
+                        </td>
+                        <td>{{ r.weight }}</td>
+                        <td>{{ r.height }}</td>
+                        <td class="td-bmi">{{ r.bmi }}</td>
+                        <td>
+                            <span class="bmi-badge bmi-{{ r.bmi_category|lower|replace('é','e')|replace(' ','_') }}">
+                                {{ r.bmi_category }}
+                            </span>
+                        </td>
+                        <td class="td-hr">{{ r.heart_rate }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</body>
+
+</html>

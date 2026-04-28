@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HealthWatch</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+  <!-- ── NAV ───────────────────────────────────────────────────────────────── -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="/" class="nav-logo"><i class="fas fa-wind"></i> Health<span>Watch</span></a>
+      <div class="nav-links">
+        <a href="/" class="active">Analyser</a>
+        <a href="/Historiques">Historique</a>
+        <a href="/dashboard">Dashboard</a>
+      </div>
+    </div>
+  </nav>
+
+  <h1>HealthWatch</h1>
+  <p>Suivi de votre santé au quotidien</p>
+  <!-- ── HERO ───────────────────────────────────────────────────────────────── -->
+  <section class="hero">
+    <div class="hero-grid"></div>
+    <div class="hero-glow"></div>
+    <div class="hero-content">
+
+      <h1 class="hero-title">
+        Comprendre Comment gerer sa <span class="hl">santé physique </span>
+      </h1>
+
+      <p class="hero-sub">
+        Suivi de votre santé au quotidien, de votre alimentation, de votre activité physique, de votre sommeil et de
+        votre bien-être mental.
+      </p>
+    </div>
+
+  </section>
+  <div class="btn-actions" style="justify-content: center; gap: 20px;">
+    <a href="{{ url_for('formulaire') }}" class="btn btn-primary reveal"
+      style="padding: 15px 40px; font-size: 15px; animation-delay: 0.3s;">
+      <i class="fa-solid fa-rocket"></i> Commencer maintenant
+    </a>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-light reveal"
+      style="padding: 15px 40px; font-size: 15px; animation-delay: 0.4s;">
+      <i class="fa-solid fa-chart-line"></i> Voir les analyses
+    </a>
+  </div>
+  </div>
+
+  <div class="features-grid">
+    <div class="feature-item reveal" style="animation-delay: 1s;">
+      <div class="feature-icon"><i class="fa-solid fa-bolt"></i></div>
+      <h3>Collecte Rapide</h3>
+      <p>Interface intuitive pour une saisie rapide des données avec validation en temps réel.</p>
+    </div>
+    <div class="feature-item reveal" style="animation-delay: 0.6s;">
+      <div class="feature-icon"><i class="fa-solid fa-magnifying-glass-chart"></i></div>
+      <h3>Analyses Avancées</h3>
+      <p>Algorithmes statistiques automatisés pour extraire des tendances et des corrélations pertinentes.</p>
+    </div>
+    <div class="feature-item reveal" style="animation-delay: 0.7s;">
+      <div class="feature-icon"><i class="fa-solid fa-shield-halved"></i></div>
+      <h3>Sécurité des Données</h3>
+      <p>Stockage robuste et sécurisé de vos informations avec une architecture optimisée.</p>
+    </div>
+  </div>
+
+  <div class="panel reveal" style="text-align: center; border-style: dashed; animation-delay: 0.8s;">
+    <h3 style="margin-bottom: 15px; color: var(--secondary);">Prêt à vous prendre en main?</h3>
+    <p style="color: var(--text-muted); margin-bottom: 25px;">Faites le premier pas vers une meilleure gestion de votre
+      santé physique dès aujourd'hui.</p>
+    <a href="{{ url_for('formulaire') }}" class="btn btn-light">Commencer maintenant</a>
+  </div>
+
+
+</body>
+
+</html>
