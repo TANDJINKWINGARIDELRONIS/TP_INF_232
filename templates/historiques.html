@@ -1,35 +1,113 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <title>Document</title>
+    <title>HealthWatch — Historique global</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='history.css') }}" />
 </head>
 
 <body>
-    <!-- ── NAV ───────────────────────────────────────────────────────────────── -->
+
     <nav class="nav">
         <div class="nav-inner">
-            <a href="/" class="nav-logo"><i class="fas fa-wind"></i> Health<span>Watch</span></a>
+            <a href="/" class="nav-logo">
+                <div class="logo-pulse">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                    </svg>
+                </div>
+                Health<span>Watch</span>
+            </a>
             <div class="nav-links">
-                <a href="/">Analyser</a>
+                <a href="/">Accueil</a>
                 <a href="/Historiques" class="active">Historique</a>
+                <a href="/formulaire">Saisie</a>
                 <a href="/dashboard">Dashboard</a>
+                <a href="/analyse">Analyse</a>
             </div>
         </div>
     </nav>
-    <div class="table-card">
-        <div class="table-header">
-            <h3>Données enregistrées</h3>
-            <span class="record-count">{{ stats.count }} enregistrement{{ 's' if stats.count != 1 }}</span>
+
+    <div class="page-wrap">
+        <div class="page-header">
+            <div class="badge"><span class="badge-dot"></span>Analyse descriptive</div>
+            <h1>Historique des mesures</h1>
+            <p>Visualisation et filtrage de l'ensemble des enregistrements santé</p>
         </div>
-        <div class="table-wrapper">
-            <table class="data-table">
+
+        <!-- Stats récapitulatives -->
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+                <div class="stat-label">Total enregistrements</div>
+                <div class="stat-value" id="totalCount">—</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Âge moyen</div>
+                <div class="stat-value" id="avgAge">—<span class="stat-unit"> ans</span></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">IMC moyen</div>
+                <div class="stat-value" id="avgBMI">—</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Stress moyen</div>
+                <div class="stat-value" id="avgStress">—<span class="stat-unit"> /10</span></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Activité moyenne</div>
+                <div class="stat-value" id="avgActivity">—<span class="stat-unit"> min/j</span></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Sommeil moyen</div>
+                <div class="stat-value" id="avgSleep">—<span class="stat-unit"> h</span></div>
+            </div>
+        </div>
+
+        <!-- Filtres -->
+        <div class="filters-bar">
+            <div class="filter-group">
+                <label>Genre</label>
+                <select id="filterGender">
+                    <option value="all">Tous</option>
+                    <option value="M">Homme</option>
+                    <option value="F">Femme</option>
+                    <option value="Other">Autre</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Catégorie IMC</label>
+                <select id="filterBMI">
+                    <option value="all">Toutes</option>
+                    <option value="Sous-poids">Sous-poids</option>
+                    <option value="Normal">Normal</option>
+                    <option value="Surpoids">Surpoids</option>
+                    <option value="Obésité">Obésité</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Stress min</label>
+                <input type="number" id="filterStressMin" placeholder="1" min="1" max="10" style="width:80px">
+            </div>
+            <div class="filter-group">
+                <label>Stress max</label>
+                <input type="number" id="filterStressMax" placeholder="10" min="1" max="10" style="width:80px">
+            </div>
+            <button class="btn-reset" id="resetFilters">⟳ Réinitialiser</button>
+        </div>
+
+        <!-- Tableau des données -->
+        <div class="table-container">
+            <table id="dataTable">
                 <thead>
                     <tr>
-                        <th>#</th>
+                        <th>ID</th>
                         <th>Âge</th>
                         <th>Genre</th>
                         <th>Activité (min)</th>
@@ -39,42 +117,197 @@
                         <th>Taille (m)</th>
                         <th>IMC</th>
                         <th>Catégorie</th>
-                        <th>FC (bpm)</th>
-                        <th></th>
                     </tr>
                 </thead>
-                <tbody>
-                    {% for r in records %}
-                    <tr id="row-{{ r.id }}">
-                        <td class="td-id">{{ r.id }}</td>
-                        <td>{{ r.age }}</td>
-                        <td>
-                            <span class="gender-badge gender-{{ r.gender|lower }}">{{ r.gender }}</span>
-                        </td>
-                        <td>{{ r.activity }}</td>
-                        <td>{{ r.sleep }}</td>
-                        <td>
-                            <div
-                                class="stress-dot stress-{{ 'low' if r.stress <= 3 else ('mid' if r.stress <= 6 else 'high') }}">
-                                {{ r.stress }}
-                            </div>
-                        </td>
-                        <td>{{ r.weight }}</td>
-                        <td>{{ r.height }}</td>
-                        <td class="td-bmi">{{ r.bmi }}</td>
-                        <td>
-                            <span class="bmi-badge bmi-{{ r.bmi_category|lower|replace('é','e')|replace(' ','_') }}">
-                                {{ r.bmi_category }}
-                            </span>
-                        </td>
-                        <td class="td-hr">{{ r.heart_rate }}</td>
+                <tbody id="tableBody">
+                    <tr>
+                        <td colspan="10" class="empty-state">Chargement des données...</td>
                     </tr>
-                    {% endfor %}
                 </tbody>
             </table>
         </div>
+
+        <!-- Pagination -->
+        <div class="pagination" id="pagination"></div>
     </div>
 
+    <script>
+        let allRecords = [];
+        let filteredRecords = [];
+        let currentPage = 1;
+        const rowsPerPage = 15;
+
+        // Fonction pour déterminer la catégorie IMC
+        function getBMICategory(bmi) {
+            if (bmi < 18.5) return 'Sous-poids';
+            if (bmi < 25) return 'Normal';
+            if (bmi < 30) return 'Surpoids';
+            return 'Obésité';
+        }
+
+        // Fonction pour obtenir la classe CSS du badge IMC
+        function getBMIBadgeClass(category) {
+            const classMap = {
+                'Normal': 'bmi-normal',
+                'Sous-poids': 'bmi-sous-poids',
+                'Surpoids': 'bmi-surpoids',
+                'Obésité': 'bmi-obesite'
+            };
+            return classMap[category] || 'bmi-normal';
+        }
+
+        // Chargement des données depuis l'API
+        async function loadData() {
+            try {
+                const response = await fetch('/api/historique');
+                if (!response.ok) throw new Error('Erreur chargement');
+                allRecords = await response.json();
+                console.log('Données chargées:', allRecords.length, 'enregistrements');
+                applyFilters();
+            } catch (error) {
+                console.error('Erreur:', error);
+                document.getElementById('tableBody').innerHTML =
+                    '<tr><td colspan="10" class="empty-state">⚠️ Erreur de chargement des données</td></tr>';
+            }
+        }
+
+        // Application des filtres
+        function applyFilters() {
+            const gender = document.getElementById('filterGender').value;
+            const bmiCat = document.getElementById('filterBMI').value;
+            const stressMin = parseInt(document.getElementById('filterStressMin').value) || 1;
+            const stressMax = parseInt(document.getElementById('filterStressMax').value) || 10;
+
+            console.log('Filtres appliqués:', { gender, bmiCat, stressMin, stressMax });
+
+            filteredRecords = allRecords.filter(record => {
+                // Filtre par genre
+                if (gender !== 'all' && record.gender !== gender) return false;
+
+                // Filtre par catégorie IMC
+                const category = getBMICategory(record.bmi);
+                if (bmiCat !== 'all' && category !== bmiCat) return false;
+
+                // Filtre par stress
+                if (record.stress < stressMin || record.stress > stressMax) return false;
+
+                return true;
+            });
+
+            console.log('Résultats filtrés:', filteredRecords.length);
+            updateStats();
+            currentPage = 1;
+            renderTable();
+            renderPagination();
+        }
+
+        // Mise à jour des statistiques
+        function updateStats() {
+            const n = filteredRecords.length;
+            document.getElementById('totalCount').innerHTML = n;
+
+            if (n === 0) {
+                document.getElementById('avgAge').innerHTML = '—';
+                document.getElementById('avgBMI').innerHTML = '—';
+                document.getElementById('avgStress').innerHTML = '—';
+                document.getElementById('avgActivity').innerHTML = '—';
+                document.getElementById('avgSleep').innerHTML = '—';
+                return;
+            }
+
+            // Calcul des moyennes
+            const sumAge = filteredRecords.reduce((s, r) => s + r.age, 0);
+            const sumBMI = filteredRecords.reduce((s, r) => s + r.bmi, 0);
+            const sumStress = filteredRecords.reduce((s, r) => s + r.stress, 0);
+            const sumActivity = filteredRecords.reduce((s, r) => s + r.activity, 0);
+            const sumSleep = filteredRecords.reduce((s, r) => s + r.sleep, 0);
+
+            // Affichage des résultats
+            document.getElementById('avgAge').innerHTML = (sumAge / n).toFixed(1) + '<span class="stat-unit"> ans</span>';
+            document.getElementById('avgBMI').innerHTML = (sumBMI / n).toFixed(1);
+            document.getElementById('avgStress').innerHTML = (sumStress / n).toFixed(1) + '<span class="stat-unit"> /10</span>';
+            document.getElementById('avgActivity').innerHTML = Math.round(sumActivity / n) + '<span class="stat-unit"> min/j</span>';
+            document.getElementById('avgSleep').innerHTML = (sumSleep / n).toFixed(1) + '<span class="stat-unit"> h</span>';
+        }
+
+        // Rendu du tableau
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+
+            if (filteredRecords.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="10" class="empty-state">Aucune donnée correspondante</td></tr>';
+                return;
+            }
+
+            const start = (currentPage - 1) * rowsPerPage;
+            const pageRecords = filteredRecords.slice(start, start + rowsPerPage);
+
+            tbody.innerHTML = pageRecords.map(record => {
+                const category = getBMICategory(record.bmi);
+                const badgeClass = getBMIBadgeClass(category);
+                const genderLabel = record.gender === 'M' ? 'Homme' :
+                    (record.gender === 'F' ? 'Femme' : 'Autre');
+
+                return `
+                <tr>
+                    <td><strong>#${record.id}</strong></td>
+                    <td>${record.age} ans</td>
+                    <td>${genderLabel}</td>
+                    <td>${Math.round(record.activity)} min</td>
+                    <td>${record.sleep.toFixed(1)} h</td>
+                    <td>${record.stress}/10</td>
+                    <td>${record.weight.toFixed(1)} kg</td>
+                    <td>${record.height.toFixed(2)} m</td>
+                    <td><strong>${record.bmi.toFixed(1)}</strong></td>
+                    <td><span class="bmi-badge ${badgeClass}">${category}</span></td>
+                </tr>
+                `;
+            }).join('');
+        }
+
+        // Rendu de la pagination
+        function renderPagination() {
+            const totalPages = Math.ceil(filteredRecords.length / rowsPerPage);
+            const paginationDiv = document.getElementById('pagination');
+
+            if (totalPages <= 1) {
+                paginationDiv.innerHTML = '';
+                return;
+            }
+
+            let html = '';
+            for (let i = 1; i <= totalPages; i++) {
+                html += `<button class="page-btn ${i === currentPage ? 'active' : ''}" 
+                                 onclick="goToPage(${i})">${i}</button>`;
+            }
+            paginationDiv.innerHTML = html;
+        }
+
+        // Navigation entre les pages
+        function goToPage(page) {
+            currentPage = page;
+            renderTable();
+            renderPagination();
+        }
+
+        // Event listeners pour les filtres
+        document.getElementById('filterGender').addEventListener('change', applyFilters);
+        document.getElementById('filterBMI').addEventListener('change', applyFilters);
+        document.getElementById('filterStressMin').addEventListener('input', applyFilters);
+        document.getElementById('filterStressMax').addEventListener('input', applyFilters);
+
+        // Bouton de réinitialisation des filtres
+        document.getElementById('resetFilters').addEventListener('click', () => {
+            document.getElementById('filterGender').value = 'all';
+            document.getElementById('filterBMI').value = 'all';
+            document.getElementById('filterStressMin').value = '';
+            document.getElementById('filterStressMax').value = '';
+            applyFilters();
+        });
+
+        // Chargement initial des données
+        loadData();
+    </script>
 </body>
 
 </html>

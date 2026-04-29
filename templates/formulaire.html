@@ -1,176 +1,410 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <title>HealthWatch — Nouvelle Entrée</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='form.css') }}" />
 </head>
 
 <body>
-    <!-- ── NAV ───────────────────────────────────────────────────────────────── -->
+
+    <!-- NAV -->
     <nav class="nav">
         <div class="nav-inner">
-            <a href="/" class="nav-logo"><i class="fas fa-wind"></i> Health<span>Watch</span></a>
+            <a href="/" class="nav-logo">
+                <div class="logo-pulse">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                    </svg>
+                </div>
+                Health<span>Watch</span>
+            </a>
             <div class="nav-links">
-                <a href="/" class="active">Analyser</a>
+                <a href="/">Accueil</a>
                 <a href="/Historiques">Historique</a>
+                <a href="/formulaire" class="active">Saisie</a>
                 <a href="/dashboard">Dashboard</a>
             </div>
         </div>
     </nav>
 
-    <!-- Form Card -->
-    <div class="form-card">
-        <form id="healthForm" method="POST" action="{{ url_for('index') }}" novalidate>
+    <div class="page-wrap">
+        <!-- Header -->
+        <div class="page-header">
+            <div class="badge"><span class="badge-dot"></span>Nouvelle entrée</div>
+            <h1>Enregistrement Santé</h1>
+            <p>Renseignez vos données pour obtenir une analyse personnalisée</p>
+        </div>
 
-            <div class="form-grid">
-
-                <!-- Âge -->
-                <div class="form-group">
-                    <label for="age" class="form-label">
-                        <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="8" r="4" />
-                            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
-                        </svg>
-                        Âge <span class="unit">(années)</span>
-                    </label>
-                    <input type="number" id="age" name="age" class="form-input" min="1" max="120" placeholder="25"
-                        value="{{ form_data.get('age', '') }}" required />
-                    <span class="form-error" id="ageError"></span>
-                </div>
-
-                <!-- Genre -->
-                <div class="form-group">
-                    <label class="form-label">
-                        <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="4" />
-                            <path d="M12 2v4m0 12v4M2 12h4m12 0h4" />
-                        </svg>
-                        Genre
-                    </label>
-                    <div class="radio-group">
-                        {% for val, label in [('M','Homme'), ('F','Femme'), ('Other','Autre')] %}
-                        <label class="radio-card {% if form_data.get('gender') == val %}checked{% endif %}">
-                            <input type="radio" name="gender" value="{{ val }}" {% if form_data.get('gender')==val
-                                %}checked{% endif %} />
-                            {{ label }}
-                        </label>
-                        {% endfor %}
-                    </div>
-                    <span class="form-error" id="genderError"></span>
-                </div>
-
-                <!-- Activité physique -->
-                <div class="form-group">
-                    <label for="activity" class="form-label">
-                        <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-                        </svg>
-                        Activité physique <span class="unit">(min/jour)</span>
-                    </label>
-                    <div class="input-with-slider">
-                        <input type="number" id="activity" name="activity" class="form-input" min="0" max="1440"
-                            placeholder="60" value="{{ form_data.get('activity', '') }}" required />
-                        <input type="range" id="activitySlider" min="0" max="300" step="5"
-                            value="{{ form_data.get('activity', 60) }}" class="slider" />
-                    </div>
-                    <span class="form-error" id="activityError"></span>
-                </div>
-
-                <!-- Sommeil -->
-                <div class="form-group">
-                    <label for="sleep" class="form-label">
-                        <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-                        </svg>
-                        Heures de sommeil <span class="unit">(h)</span>
-                    </label>
-                    <div class="input-with-slider">
-                        <input type="number" id="sleep" name="sleep" class="form-input" min="0" max="24" step="0.5"
-                            placeholder="7.5" value="{{ form_data.get('sleep', '') }}" required />
-                        <input type="range" id="sleepSlider" min="0" max="12" step="0.5"
-                            value="{{ form_data.get('sleep', 7) }}" class="slider" />
-                    </div>
-                    <span class="form-error" id="sleepError"></span>
-                </div>
-
-                <!-- Stress -->
-                <div class="form-group full-width">
-                    <label class="form-label">
-                        <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
-                            <circle cx="12" cy="12" r="10" />
-                            <line x1="12" y1="17" x2="12.01" y2="17" />
-                        </svg>
-                        Niveau de stress <span class="unit">(1 = calme · 10 = très stressé)</span>
-                    </label>
-                    <div class="stress-scale">
-                        {% for i in range(1, 11) %}
-                        <label class="stress-btn {% if form_data.get('stress')|int == i %}active{% endif %}"
-                            data-level="{{ i }}">
-                            <input type="radio" name="stress" value="{{ i }}" {% if form_data.get('stress')|int==i
-                                %}checked{% endif %} />
-                            {{ i }}
-                        </label>
-                        {% endfor %}
-                    </div>
-                    <span class="form-error" id="stressError"></span>
-                </div>
-
-                <!-- Poids -->
-                <div class="form-group">
-                    <label for="weight" class="form-label">
-                        <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M12 2a4 4 0 0 1 4 4H8a4 4 0 0 1 4-4z" />
-                            <rect x="3" y="6" width="18" height="14" rx="2" />
-                        </svg>
-                        Poids <span class="unit">(kg)</span>
-                    </label>
-                    <input type="number" id="weight" name="weight" class="form-input" min="20" max="300" step="0.1"
-                        placeholder="70" value="{{ form_data.get('weight', '') }}" required />
-                    <span class="form-error" id="weightError"></span>
-                </div>
-
-                <!-- Taille -->
-                <div class="form-group">
-                    <label for="height" class="form-label">
-                        <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <line x1="12" y1="2" x2="12" y2="22" />
-                            <path d="M17 5H9m8 7H9m8 7H9" />
-                        </svg>
-                        Taille <span class="unit">(m)</span>
-                    </label>
-                    <input type="number" id="height" name="height" class="form-input" min="0.5" max="2.5" step="0.01"
-                        placeholder="1.75" value="{{ form_data.get('height', '') }}" required />
-                    <span class="form-error" id="heightError"></span>
-                </div>
-
-                <!-- IMC Preview -->
-                <div class="form-group full-width">
-                    <div class="bmi-preview" id="bmiPreview">
-                        <div class="bmi-preview-label">IMC calculé automatiquement</div>
-                        <div class="bmi-value" id="bmiValue">—</div>
-                        <div class="bmi-category" id="bmiCategory"></div>
-                    </div>
-                </div>
-
-            </div><!-- .form-grid -->
-
-            <div class="form-actions">
-                <button type="reset" class="btn btn-ghost" onclick="resetBMI()">Réinitialiser</button>
-                <button type="submit" class="btn btn-primary" id="submitBtn">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path
-                            d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
-                    </svg>
-                    Enregistrer les données
-                </button>
+        <!-- Steps -->
+        <div class="steps-bar">
+            <div class="step active" data-step="1">
+                <div class="step-num">1</div>
+                <span class="step-label">Profil</span>
             </div>
+            <div class="step" data-step="2">
+                <div class="step-num">2</div>
+                <span class="step-label">Activité</span>
+            </div>
+            <div class="step" data-step="3">
+                <div class="step-num">3</div>
+                <span class="step-label">Corpulence</span>
+            </div>
+        </div>
 
+        <!-- Form -->
+        <form id="healthForm" method="POST" action="/formulaire" novalidate>
+            <div class="form-card">
+
+                <!-- STEP 1 : Profil -->
+                <div class="form-section active" id="step-1">
+                    <div class="section-title">Informations personnelles</div>
+                    <div class="section-sub">Votre profil de base pour personnaliser l'analyse</div>
+                    <div class="form-grid">
+
+                        <!-- Âge -->
+                        <div class="form-group">
+                            <label class="form-label" for="age">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="8" r="4" />
+                                    <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+                                </svg>
+                                Âge <span class="unit">(années)</span>
+                            </label>
+                            <input type="number" id="age" name="age" class="form-input" min="1" max="120"
+                                placeholder="25" required />
+                            <span class="form-error" id="ageError">Âge invalide (1–120)</span>
+                        </div>
+
+                        <!-- Genre -->
+                        <div class="form-group">
+                            <label class="form-label">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="4" />
+                                    <path d="M12 2v4m0 12v4M2 12h4m12 0h4" />
+                                </svg>
+                                Genre
+                            </label>
+                            <div class="radio-group">
+                                <label class="radio-card" data-val="M">
+                                    <input type="radio" name="gender" value="M"> Homme
+                                </label>
+                                <label class="radio-card" data-val="F">
+                                    <input type="radio" name="gender" value="F"> Femme
+                                </label>
+                                <label class="radio-card" data-val="Other">
+                                    <input type="radio" name="gender" value="Other"> Autre
+                                </label>
+                            </div>
+                            <span class="form-error" id="genderError">Veuillez choisir un genre</span>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- STEP 2 : Activité & Bien-être -->
+                <div class="form-section" id="step-2">
+                    <div class="section-title">Activité & Bien-être</div>
+                    <div class="section-sub">Vos habitudes quotidiennes de santé</div>
+                    <div class="form-grid">
+
+                        <!-- Activité physique -->
+                        <div class="form-group">
+                            <label class="form-label" for="activity">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+                                </svg>
+                                Activité physique <span class="unit">(min/jour)</span>
+                            </label>
+                            <div class="input-with-slider">
+                                <input type="number" id="activity" name="activity" class="form-input" min="0" max="1440"
+                                    placeholder="60" required />
+                                <div class="slider-row">
+                                    <input type="range" id="activitySlider" min="0" max="300" step="5" value="60"
+                                        class="slider">
+                                    <span class="slider-val" id="activityVal">60</span>
+                                </div>
+                            </div>
+                            <span class="form-error" id="activityError">Valeur invalide (0–1440)</span>
+                        </div>
+
+                        <!-- Sommeil -->
+                        <div class="form-group">
+                            <label class="form-label" for="sleep">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                                </svg>
+                                Sommeil <span class="unit">(heures)</span>
+                            </label>
+                            <div class="input-with-slider">
+                                <input type="number" id="sleep" name="sleep" class="form-input" min="0" max="24"
+                                    step="0.5" placeholder="7.5" required />
+                                <div class="slider-row">
+                                    <input type="range" id="sleepSlider" min="0" max="12" step="0.5" value="7"
+                                        class="slider">
+                                    <span class="slider-val" id="sleepVal">7</span>
+                                </div>
+                            </div>
+                            <span class="form-error" id="sleepError">Valeur invalide (0–24)</span>
+                        </div>
+
+                        <!-- Stress -->
+                        <div class="form-group full">
+                            <label class="form-label">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                                    <circle cx="12" cy="12" r="10" />
+                                    <line x1="12" y1="17" x2="12.01" y2="17" />
+                                </svg>
+                                Niveau de stress <span class="unit">(1 = calme · 10 = très stressé)</span>
+                            </label>
+                            <div class="stress-scale">
+                                {% for i in range(1,11) %}
+                                <label class="stress-btn" data-level="{{ i }}">
+                                    <input type="radio" name="stress" value="{{ i }}"> {{ i }}
+                                </label>
+                                {% endfor %}
+                            </div>
+                            <!-- Static version (non-Flask) -->
+                            <div class="stress-scale" id="stressScale">
+                                <label class="stress-btn" data-level="1"><input type="radio" name="stress" value="1">
+                                    1</label>
+                                <label class="stress-btn" data-level="2"><input type="radio" name="stress" value="2">
+                                    2</label>
+                                <label class="stress-btn" data-level="3"><input type="radio" name="stress" value="3">
+                                    3</label>
+                                <label class="stress-btn" data-level="4"><input type="radio" name="stress" value="4">
+                                    4</label>
+                                <label class="stress-btn" data-level="5"><input type="radio" name="stress" value="5">
+                                    5</label>
+                                <label class="stress-btn" data-level="6"><input type="radio" name="stress" value="6">
+                                    6</label>
+                                <label class="stress-btn" data-level="7"><input type="radio" name="stress" value="7">
+                                    7</label>
+                                <label class="stress-btn" data-level="8"><input type="radio" name="stress" value="8">
+                                    8</label>
+                                <label class="stress-btn" data-level="9"><input type="radio" name="stress" value="9">
+                                    9</label>
+                                <label class="stress-btn" data-level="10"><input type="radio" name="stress" value="10">
+                                    10</label>
+                            </div>
+                            <span class="form-error" id="stressError">Veuillez sélectionner un niveau</span>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- STEP 3 : Corpulence -->
+                <div class="form-section" id="step-3">
+                    <div class="section-title">Données corporelles</div>
+                    <div class="section-sub">Poids et taille pour le calcul de l'IMC</div>
+                    <div class="form-grid">
+
+                        <!-- Poids -->
+                        <div class="form-group">
+                            <label class="form-label" for="weight">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 2a4 4 0 0 1 4 4H8a4 4 0 0 1 4-4z" />
+                                    <rect x="3" y="6" width="18" height="14" rx="2" />
+                                </svg>
+                                Poids <span class="unit">(kg)</span>
+                            </label>
+                            <input type="number" id="weight" name="weight" class="form-input" min="20" max="300"
+                                step="0.1" placeholder="70" required />
+                            <span class="form-error" id="weightError">Valeur invalide (20–300)</span>
+                        </div>
+
+                        <!-- Taille -->
+                        <div class="form-group">
+                            <label class="form-label" for="height">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="12" y1="2" x2="12" y2="22" />
+                                    <path d="M17 5H9m8 7H9m8 7H9" />
+                                </svg>
+                                Taille <span class="unit">(m)</span>
+                            </label>
+                            <input type="number" id="height" name="height" class="form-input" min="0.5" max="2.5"
+                                step="0.01" placeholder="1.75" required />
+                            <span class="form-error" id="heightError">Valeur invalide (0.5–2.5 m)</span>
+                        </div>
+
+                        <!-- BMI Preview -->
+                        <div class="form-group full">
+                            <div class="bmi-preview">
+                                <div class="bmi-left">
+                                    <div class="bmi-preview-label">IMC calculé en temps réel</div>
+                                    <div class="bmi-category-text" id="bmiCategory">—</div>
+                                </div>
+                                <div class="bmi-number" id="bmiValue">—</div>
+                                <div class="bmi-bar-wrap">
+                                    <div class="bmi-bar-fill" id="bmiBarFill"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="form-actions">
+                    <button type="button" class="btn btn-ghost" id="btnBack" style="display:none;" onclick="prevStep()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="15 18 9 12 15 6" />
+                        </svg>
+                        Précédent
+                    </button>
+                    <div></div>
+                    <button type="button" class="btn btn-primary" id="btnNext" onclick="nextStep()">
+                        Suivant
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="9 18 15 12 9 6" />
+                        </svg>
+                    </button>
+                    <button type="submit" class="btn btn-primary" id="btnSubmit" style="display:none;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                        Enregistrer
+                    </button>
+                </div>
+            </div>
         </form>
-        <script src="{{ url_for('static', filename='main.js') }}"></script>
+    </div>
+
+    <script>
+        let currentStep = 1;
+        const totalSteps = 3;
+
+        // ── Radio cards
+        document.querySelectorAll('.radio-card').forEach(card => {
+            card.addEventListener('click', () => {
+                const name = card.querySelector('input').name;
+                document.querySelectorAll(`.radio-card`).forEach(c => {
+                    if (c.querySelector('input').name === name) c.classList.remove('checked');
+                });
+                card.classList.add('checked');
+                card.querySelector('input').checked = true;
+            });
+        });
+
+        // ── Stress buttons
+        document.querySelectorAll('#stressScale .stress-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#stressScale .stress-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                btn.querySelector('input').checked = true;
+            });
+        });
+        // Remove duplicate stress scale (Flask vs static)
+        const scales = document.querySelectorAll('.stress-scale');
+        if (scales.length > 1) scales[0].remove();
+
+        // ── Sliders
+        function syncSlider(inputId, sliderId, valId) {
+            const input = document.getElementById(inputId);
+            const slider = document.getElementById(sliderId);
+            const val = document.getElementById(valId);
+            if (!input || !slider) return;
+            slider.addEventListener('input', () => {
+                input.value = slider.value;
+                val.textContent = slider.value;
+            });
+            input.addEventListener('input', () => {
+                const v = Math.min(parseFloat(slider.max), Math.max(parseFloat(slider.min), parseFloat(input.value) || 0));
+                slider.value = v;
+                val.textContent = v;
+            });
+        }
+        syncSlider('activity', 'activitySlider', 'activityVal');
+        syncSlider('sleep', 'sleepSlider', 'sleepVal');
+
+        // ── BMI
+        function calcBMI() {
+            const w = parseFloat(document.getElementById('weight')?.value);
+            const h = parseFloat(document.getElementById('height')?.value);
+            const bmiEl = document.getElementById('bmiValue');
+            const catEl = document.getElementById('bmiCategory');
+            const fill = document.getElementById('bmiBarFill');
+            if (!w || !h || h <= 0) {
+                bmiEl.textContent = '—'; catEl.textContent = '—';
+                fill.style.width = '0%'; return;
+            }
+            const bmi = w / (h * h);
+            bmiEl.textContent = bmi.toFixed(1);
+            let cat, color, pct;
+            if (bmi < 18.5) { cat = 'Insuffisance pondérale'; color = '#00c8ff'; pct = Math.max(5, (bmi / 18.5) * 25); }
+            else if (bmi < 25) { cat = 'Poids normal ✓'; color = '#00ffa3'; pct = 25 + (bmi - 18.5) / (25 - 18.5) * 25; }
+            else if (bmi < 30) { cat = 'Surpoids'; color = '#ffb830'; pct = 50 + (bmi - 25) / (30 - 25) * 25; }
+            else { cat = 'Obésité'; color = '#ff4d6d'; pct = Math.min(100, 75 + (bmi - 30) / 10 * 25); }
+            catEl.textContent = cat;
+            bmiEl.style.color = color;
+            fill.style.background = color;
+            fill.style.width = pct + '%';
+        }
+        document.getElementById('weight')?.addEventListener('input', calcBMI);
+        document.getElementById('height')?.addEventListener('input', calcBMI);
+
+        // ── Steps
+        function updateSteps() {
+            document.querySelectorAll('.step').forEach(s => {
+                const n = parseInt(s.dataset.step);
+                s.classList.toggle('active', n === currentStep);
+                s.classList.toggle('done', n < currentStep);
+            });
+            document.querySelectorAll('.form-section').forEach(s => {
+                s.classList.toggle('active', s.id === `step-${currentStep}`);
+            });
+            document.getElementById('btnBack').style.display = currentStep > 1 ? 'flex' : 'none';
+            document.getElementById('btnNext').style.display = currentStep < totalSteps ? 'flex' : 'none';
+            document.getElementById('btnSubmit').style.display = currentStep === totalSteps ? 'flex' : 'none';
+        }
+
+        function validateStep(step) {
+            if (step === 1) {
+                const age = document.getElementById('age');
+                const ageErr = document.getElementById('ageError');
+                const genderChecked = document.querySelector('input[name="gender"]:checked');
+                const genderErr = document.getElementById('genderError');
+                let ok = true;
+                if (!age.value || age.value < 1 || age.value > 120) {
+                    age.classList.add('error'); ageErr.classList.add('show'); ok = false;
+                } else { age.classList.remove('error'); ageErr.classList.remove('show'); }
+                if (!genderChecked) {
+                    genderErr.classList.add('show'); ok = false;
+                } else { genderErr.classList.remove('show'); }
+                return ok;
+            }
+            if (step === 2) {
+                const act = document.getElementById('activity');
+                const slp = document.getElementById('sleep');
+                const stress = document.querySelector('#stressScale input:checked');
+                let ok = true;
+                if (!act.value || act.value < 0) { act.classList.add('error'); document.getElementById('activityError').classList.add('show'); ok = false; }
+                else { act.classList.remove('error'); document.getElementById('activityError').classList.remove('show'); }
+                if (!slp.value || slp.value < 0) { slp.classList.add('error'); document.getElementById('sleepError').classList.add('show'); ok = false; }
+                else { slp.classList.remove('error'); document.getElementById('sleepError').classList.remove('show'); }
+                if (!stress) { document.getElementById('stressError').classList.add('show'); ok = false; }
+                else { document.getElementById('stressError').classList.remove('show'); }
+                return ok;
+            }
+            return true;
+        }
+
+        function nextStep() {
+            if (!validateStep(currentStep)) return;
+            if (currentStep < totalSteps) { currentStep++; updateSteps(); }
+        }
+        function prevStep() {
+            if (currentStep > 1) { currentStep--; updateSteps(); }
+        }
+    </script>
 </body>
 
 </html>

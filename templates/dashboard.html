@@ -1,160 +1,387 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <title>Document</title>
+    <title>HealthWatch — Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500&display=swap"
+        rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='dash.css') }}" />
 </head>
 
 <body>
-    <!-- ── NAV ──────────────────────────────────  ─────────────────────────────── -->
+
+    <!-- NAV -->
     <nav class="nav">
         <div class="nav-inner">
-            <a href="/" class="nav-logo"><i class="fas fa-wind"></i> Health<span>Watch</span></a>
+            <a href="/" class="nav-logo">
+                <div class="logo-pulse">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                    </svg>
+                </div>
+                Health<span>Watch</span>
+            </a>
             <div class="nav-links">
-                <a href="/">Analyser</a>
+                <a href="/">Accueil</a>
                 <a href="/Historiques">Historique</a>
+                <a href="/formulaire">Saisie</a>
                 <a href="/dashboard" class="active">Dashboard</a>
+                <a href="/analyse">Analyse</a>
             </div>
         </div>
     </nav>
 
-    {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-    <div class="flash-container">
-        {% for category, message in messages %}
-        <div class="flash flash-{{ category }}">{{ message }}</div>
-        {% endfor %}
+    <div class="dashboard">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-card">
+                <div class="sidebar-title">Navigation</div>
+                <nav class="sidebar-nav">
+                    <a href="/formulaire" class="snav-link">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                        </svg>
+                        Nouvelle saisie
+                    </a>
+                    <a href="/dashboard" class="snav-link active">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="7" height="7" />
+                            <rect x="14" y="3" width="7" height="7" />
+                            <rect x="14" y="14" width="7" height="7" />
+                            <rect x="3" y="14" width="7" height="7" />
+                        </svg>
+                        Dashboard
+                    </a>
+                    <a href="/Historiques" class="snav-link">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                        </svg>
+                        Historique
+                    </a>
+                    <a href="/analyse" class="snav-link">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                        Analyse
+                    </a>
+                </nav>
+            </div>
+
+            <div class="sidebar-card">
+                <div class="sidebar-title">Résumé rapide</div>
+                <div class="mini-stat">
+                    <span class="ms-label">Entrées</span>
+                    <span class="ms-value">{{ stats.count }}</span>
+                </div>
+                <div class="mini-stat">
+                    <span class="ms-label">Moy. FC</span>
+                    <span class="ms-value">{{ stats.avg_hr }} <small>bpm</small></span>
+                </div>
+                <div class="mini-stat">
+                    <span class="ms-label">Moy. IMC</span>
+                    <span class="ms-value">{{ stats.avg_bmi }}</span>
+                </div>
+                <div class="mini-stat">
+                    <span class="ms-label">Moy. Sommeil</span>
+                    <span class="ms-value">{{ stats.avg_sleep }} <small>h</small></span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN -->
+        <main class="main">
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div class="flash-container">
+                {% for category, message in messages %}
+                <div class="flash flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% endwith %}
+
+            <div class="page-head">
+                <div>
+                    <h1>Dashboard Santé</h1>
+                    <p>{{ stats.count }} enregistrement{{ 's' if stats.count != 1 }} analysé{{ 's' if stats.count != 1
+                        }}</p>
+                </div>
+                <a href="/formulaire" class="btn-sm">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19" />
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                    Nouvelle entrée
+                </a>
+            </div>
+
+            {% if stats.count == 0 %}
+            <div class="empty-state">
+                <div class="empty-icon">
+                    <svg viewBox="0 0 80 80" fill="none">
+                        <circle cx="40" cy="40" r="38" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4" />
+                        <polyline points="18,40 28,28 38,50 48,34 58,44 66,38" stroke="currentColor" stroke-width="3"
+                            stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </div>
+                <h2>Aucune donnée disponible</h2>
+                <p>Ajoutez votre première entrée pour commencer l'analyse.</p>
+                <a href="/formulaire" class="btn-sm">Commencer maintenant</a>
+            </div>
+
+            {% else %}
+
+            <!-- KPIs -->
+            <div class="kpi-grid">
+                <div class="kpi-card kpi-blue">
+                    <div class="kpi-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                        </svg>
+                    </div>
+                    <div class="kpi-label">Fréquence cardiaque moy.</div>
+                    <div class="kpi-value">{{ stats.avg_hr }} <span class="kpi-unit">bpm</span></div>
+                    <div class="kpi-range">{{ stats.min_hr }} – {{ stats.max_hr }} bpm</div>
+                </div>
+
+                <div class="kpi-card kpi-green">
+                    <div class="kpi-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+                        </svg>
+                    </div>
+                    <div class="kpi-label">Activité physique moy.</div>
+                    <div class="kpi-value">{{ stats.avg_activity }} <span class="kpi-unit">min/j</span></div>
+                </div>
+
+                <div class="kpi-card kpi-teal">
+                    <div class="kpi-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                        </svg>
+                    </div>
+                    <div class="kpi-label">Sommeil moyen</div>
+                    <div class="kpi-value">{{ stats.avg_sleep }} <span class="kpi-unit">h</span></div>
+                </div>
+
+                <div class="kpi-card kpi-navy">
+                    <div class="kpi-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="8" r="4" />
+                            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+                        </svg>
+                    </div>
+                    <div class="kpi-label">IMC moyen</div>
+                    <div class="kpi-value">{{ stats.avg_bmi }}</div>
+                </div>
+            </div>
+
+            <!-- Prediction -->
+            <div class="prediction-card">
+                <div class="pred-left">
+                    <div class="pred-label">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="22" y1="2" x2="11" y2="13" />
+                            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                        </svg>
+                        Régression linéaire
+                    </div>
+                    <div class="pred-formula">
+                        FC = <em>{{ regression.a }}</em> × activité + <em>{{ regression.b }}</em>
+                    </div>
+                </div>
+                <div class="pred-right">
+                    <div class="pred-divider"></div>
+                    <div class="pred-result">
+                        <div class="pred-result-label">Pour {{ regression.at_activity }} min/j :</div>
+                        <div class="pred-result-value">
+                            {{ regression.prediction }} <small>bpm estimés</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Activité vs Fréquence cardiaque</h3>
+                        <span class="chart-badge">Scatter + Régression</span>
+                    </div>
+                    <div class="chart-body"><canvas id="scatterChart"></canvas></div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Distribution FC</h3>
+                        <span class="chart-badge">Histogramme</span>
+                    </div>
+                    <div class="chart-body"><canvas id="histChart"></canvas></div>
+                </div>
+            </div>
+
+            {% endif %}
+        </main>
     </div>
-    {% endif %}
-    {% endwith %}
 
-    <header class="page-header">
-        <div>
-            <h1 class="page-title">Dashboard santé</h1>
-            <p class="page-subtitle">{{ stats.count }} enregistrement{{ 's' if stats.count != 1 }} analysé{{ 's' if
-                stats.count != 1 }}</p>
-        </div>
-        <a href="{{ url_for('index') }}" class="btn btn-primary">
-            + Nouvelle entrée
-        </a>
-    </header>
+    <script>
+        Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+        Chart.defaults.font.size = 11;
+        Chart.defaults.color = '#5a6278';
 
-    {% if stats.count == 0 %}
-    <!-- Empty state -->
-    <div class="empty-state">
-        <div class="empty-icon">
-            <svg viewBox="0 0 80 80" fill="none">
-                <circle cx="40" cy="40" r="38" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4" />
-                <polyline points="18,40 28,28 38,50 48,34 58,44 66,38" stroke="currentColor" stroke-width="3"
-                    stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-        </div>
-        <h2>Aucune donnée disponible</h2>
-        <p>Ajoutez votre première entrée pour commencer l'analyse.</p>
-        <a href="{{ url_for('index') }}" class="btn btn-primary">Commencer maintenant</a>
-    </div>
+        const A = '#00ffa3';
+        const A2 = '#00c8ff';
+        const A3 = '#7b5cff';
+        const WN = '#ffb830';
+        const DG = '#ff4d6d';
 
-    {% else %}
+        function bmiColor(bmi) {
+            if (!bmi) return 'rgba(0,200,255,0.7)';
+            if (bmi < 18.5) return 'rgba(0,200,255,0.75)';
+            if (bmi < 25) return 'rgba(0,255,163,0.75)';
+            if (bmi < 30) return 'rgba(255,184,48,0.75)';
+            return 'rgba(255,77,109,0.75)';
+        }
 
-    <!-- ── KPI Cards ─────────────────────────────────────── -->
-    <div class="kpi-grid">
-        <div class="kpi-card kpi-blue">
-            <div class="kpi-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-                </svg>
-            </div>
-            <div class="kpi-body">
-                <div class="kpi-label">Fréquence cardiaque moy.</div>
-                <div class="kpi-value">{{ stats.avg_hr }} <span class="kpi-unit">bpm</span></div>
-                <div class="kpi-range">{{ stats.min_hr }} – {{ stats.max_hr }} bpm</div>
-            </div>
-        </div>
+        async function loadCharts() {
+            const scatterCtx = document.getElementById('scatterChart');
+            const histCtx = document.getElementById('histChart');
+            if (!scatterCtx || !histCtx) return;
 
-        <div class="kpi-card kpi-green">
-            <div class="kpi-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-                </svg>
-            </div>
-            <div class="kpi-body">
-                <div class="kpi-label">Activité physique moy.</div>
-                <div class="kpi-value">{{ stats.avg_activity }} <span class="kpi-unit">min/j</span></div>
-            </div>
-        </div>
+            let data;
+            try {
+                const res = await fetch('/api/chart-data');
+                data = await res.json();
+            } catch (e) { console.error(e); return; }
 
-        <div class="kpi-card kpi-teal">
-            <div class="kpi-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-                </svg>
-            </div>
-            <div class="kpi-body">
-                <div class="kpi-label">Sommeil moyen</div>
-                <div class="kpi-value">{{ stats.avg_sleep }} <span class="kpi-unit">h</span></div>
-            </div>
-        </div>
+            if (!data.scatter || data.scatter.length === 0) {
+                console.log('Aucune donnée pour les graphiques');
+                return;
+            }
 
-        <div class="kpi-card kpi-navy">
-            <div class="kpi-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="12" cy="8" r="4" />
-                    <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
-                </svg>
-            </div>
-            <div class="kpi-body">
-                <div class="kpi-label">IMC moyen</div>
-                <div class="kpi-value">{{ stats.avg_bmi }}</div>
-            </div>
-        </div>
-    </div>
+            const gridColor = 'rgba(255,255,255,0.04)';
 
-    <!-- ── Prediction Card ───────────────────────────────── -->
-    <div class="prediction-card">
-        <div class="prediction-header">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <line x1="22" y1="2" x2="11" y2="13" />
-                <polygon points="22 2 15 22 11 13 2 9 22 2" />
-            </svg>
-            <span>Prédiction par régression linéaire</span>
-        </div>
-        <div class="prediction-body">
-            <div class="prediction-formula">
-                FC = <em>{{ regression.a }}</em> × activité + <em>{{ regression.b }}</em>
-            </div>
-            <div class="prediction-result">
-                <span class="pred-label">Pour {{ regression.at_activity }} min/j d'activité :</span>
-                <span class="pred-value">{{ regression.prediction }} <small>bpm estimés</small></span>
-            </div>
-        </div>
-    </div>
+            // Scatter
+            const datasets = [{
+                label: 'Patients',
+                data: data.scatter,
+                backgroundColor: data.scatter.map(p => bmiColor(p.bmi)),
+                borderColor: 'transparent',
+                pointRadius: 7,
+                pointHoverRadius: 10,
+            }];
 
-    <!-- ── Charts ────────────────────────────────────────── -->
-    <div class="charts-grid">
-        <div class="chart-card">
-            <div class="chart-card-header">
-                <h3>Activité vs Rythme cardiaque</h3>
-                <span class="chart-badge">Scatter + Régression</span>
-            </div>
-            <div class="chart-wrapper">
-                <canvas id="scatterChart"></canvas>
-            </div>
-        </div>
+            if (data.regression_line?.length === 2) {
+                datasets.push({
+                    label: 'Régression',
+                    data: data.regression_line,
+                    type: 'line',
+                    borderColor: '#ffb830',
+                    borderWidth: 2,
+                    borderDash: [6, 4],
+                    backgroundColor: 'transparent',
+                    pointRadius: 0,
+                });
+            }
 
-        <div class="chart-card">
-            <div class="chart-card-header">
-                <h3>Distribution FC</h3>
-                <span class="chart-badge">Histogramme</span>
-            </div>
-            <div class="chart-wrapper">
-                <canvas id="histChart"></canvas>
-            </div>
-        </div>
-    </div>
-    <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+            new Chart(scatterCtx, {
+                type: 'scatter',
+                data: { datasets },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    animation: { duration: 900, easing: 'easeOutQuart' },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 10, padding: 14, color: '#5a6278' } },
+                        tooltip: {
+                            backgroundColor: '#0d1017',
+                            borderColor: 'rgba(255,255,255,0.1)',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: ctx => {
+                                    const p = ctx.raw;
+                                    return `Activité: ${p.x} min | FC: ${p.y} bpm${p.bmi ? ` | IMC: ${p.bmi}` : ''}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: 'Activité (min/jour)', color: '#5a6278' },
+                            grid: { color: gridColor }, ticks: { color: '#5a6278' },
+                        },
+                        y: {
+                            title: { display: true, text: 'FC (bpm)', color: '#5a6278' },
+                            grid: { color: gridColor }, ticks: { color: '#5a6278' },
+                        }
+                    }
+                }
+            });
+
+            // Histogram
+            const palette = [A, A2, A3, WN, DG];
+            const paletteA = ['rgba(0,255,163,0.15)', 'rgba(0,200,255,0.15)', 'rgba(123,92,255,0.15)', 'rgba(255,184,48,0.15)', 'rgba(255,77,109,0.15)'];
+
+            new Chart(histCtx, {
+                type: 'bar',
+                data: {
+                    labels: data.hist_labels,
+                    datasets: [{
+                        label: 'Patients',
+                        data: data.hist_data,
+                        backgroundColor: data.hist_data.map((_, i) => paletteA[i % paletteA.length]),
+                        borderColor: data.hist_data.map((_, i) => palette[i % palette.length]),
+                        borderWidth: 2,
+                        borderRadius: 8,
+                        borderSkipped: false,
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    animation: { duration: 900, easing: 'easeOutBounce' },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0d1017',
+                            borderColor: 'rgba(255,255,255,0.1)',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: ctx => `${ctx.raw} patient${ctx.raw > 1 ? 's' : ''}`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { title: { display: true, text: 'Plage FC (bpm)', color: '#5a6278' }, grid: { display: false }, ticks: { color: '#5a6278' } },
+                        y: { title: { display: true, text: 'Nombre', color: '#5a6278' }, grid: { color: gridColor }, ticks: { stepSize: 1, color: '#5a6278' } }
+                    }
+                }
+            });
+        }
+
+        async function deleteRecord(id) {
+            if (!confirm(`Supprimer l'enregistrement #${id} ?`)) return;
+            try {
+                const res = await fetch(`/api/delete/${id}`, { method: 'DELETE' });
+                if (res.ok) {
+                    const row = document.getElementById(`row-${id}`);
+                    if (row) {
+                        row.style.transition = 'opacity .3s, transform .3s';
+                        row.style.opacity = '0'; row.style.transform = 'translateX(16px)';
+                        setTimeout(() => { row.remove(); }, 350);
+                    }
+                }
+            } catch (e) { alert('Erreur lors de la suppression.'); }
+        }
+
+        loadCharts();
+    </script>
 </body>
 
 </html>

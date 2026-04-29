@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthWatch — Analyse Avancée</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='analyse.css') }}" />
+</head>
+
+<body>
+    <nav class="nav">
+        <div class="nav-inner">
+            <a href="/" class="nav-logo">Health<span>Watch</span></a>
+            <div class="nav-links">
+                <a href="/">Accueil</a>
+                <a href="/Historiques">Historique</a>
+                <a href="/formulaire">Saisie</a>
+                <a href="/dashboard">Dashboard</a>
+                <a href="/analyse" class="active">Analyse</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="page-wrap">
+        <div class="page-header">
+            <h1>Analyse descriptive avancée</h1>
+            <p>Corrélations, distributions et tendances pour l'EC2</p>
+        </div>
+
+        <!-- Corrélations -->
+        <div class="correlation-card" style="margin-bottom: 1.5rem;">
+            <h3 style="font-family: 'Syne', sans-serif; margin-bottom: 1rem;">Coefficients de corrélation (Pearson)</h3>
+            <div class="correlation-grid" id="corrGrid">
+                <div class="corr-item"><span class="corr-label">Chargement...</span></div>
+            </div>
+        </div>
+
+        <!-- Graphiques -->
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3>Distribution par Genre</h3>
+                </div>
+                <div class="chart-body"><canvas id="genderChart"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3>Répartition des catégories IMC</h3>
+                </div>
+                <div class="chart-body"><canvas id="bmiDistChart"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3>Évolution temporelle FC / Stress</h3>
+                </div>
+                <div class="chart-body"><canvas id="timelineChart"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3>Activité vs Sommeil</h3>
+                </div>
+                <div class="chart-body"><canvas id="activitySleepChart"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+        Chart.defaults.font.size = 11;
+        Chart.defaults.color = '#5a6278';
+
+        async function loadAnalytics() {
+            try {
+                const res = await fetch('/api/analytics');
+                const data = await res.json();
+
+                if (!data.correlations) {
+                    console.log('Aucune donnée');
+                    return;
+                }
+
+                // Corrélations
+                renderCorrelations(data.correlations);
+
+                // Graphique genre
+                renderGenderChart(data.gender_dist);
+
+                // Graphique IMC
+                renderBMIDistChart(data.bmi_dist);
+
+                // Timeline
+                renderTimelineChart(data.timeline);
+
+                // Activité vs Sommeil
+                await renderActivitySleepChart();
+
+            } catch (e) {
+                console.error('Erreur:', e);
+            }
+        }
+
+        function renderCorrelations(corr) {
+            const grid = document.getElementById('corrGrid');
+            const items = [
+                { label: 'Âge → FC', value: corr.age_hr },
+                { label: 'Activité → FC', value: corr.activity_hr },
+                { label: 'Stress → FC', value: corr.stress_hr },
+                { label: 'Sommeil → FC', value: corr.sleep_hr },
+                { label: 'IMC → FC', value: corr.bmi_hr }
+            ];
+
+            grid.innerHTML = items.map(item => {
+                let cls = 'corr-neutral';
+                if (item.value > 0.3) cls = 'corr-positive';
+                if (item.value < -0.3) cls = 'corr-negative';
+                return `
+                    <div class="corr-item">
+                        <span class="corr-label">${item.label}</span>
+                        <span class="corr-value ${cls}">${item.value.toFixed(2)}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderGenderChart(data) {
+            const ctx = document.getElementById('genderChart');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Homme', 'Femme', 'Autre'],
+                    datasets: [{
+                        data: [data.M || 0, data.F || 0, data.Other || 0],
+                        backgroundColor: ['rgba(0,200,255,0.7)', 'rgba(123,92,255,0.7)', 'rgba(255,255,255,0.3)'],
+                        borderColor: 'var(--bg2)',
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { color: '#5a6278' } } }
+                }
+            });
+        }
+
+        function renderBMIDistChart(data) {
+            const ctx = document.getElementById('bmiDistChart');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(data),
+                    datasets: [{
+                        label: 'Patients',
+                        data: Object.values(data),
+                        backgroundColor: [
+                            'rgba(0,200,255,0.5)',
+                            'rgba(0,255,163,0.5)',
+                            'rgba(255,184,48,0.5)',
+                            'rgba(255,77,109,0.5)'
+                        ],
+                        borderColor: [
+                            'rgb(0,200,255)',
+                            'rgb(0,255,163)',
+                            'rgb(255,184,48)',
+                            'rgb(255,77,109)'
+                        ],
+                        borderWidth: 2,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                    }
+                }
+            });
+        }
+
+        function renderTimelineChart(data) {
+            const ctx = document.getElementById('timelineChart');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.map(d => `#${d.id}`),
+                    datasets: [
+                        {
+                            label: 'FC (bpm)',
+                            data: data.map(d => d.hr),
+                            borderColor: '#00ffa3',
+                            backgroundColor: 'rgba(0,255,163,0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Stress (/10)',
+                            data: data.map(d => d.stress * 10),
+                            borderColor: '#ff4d6d',
+                            backgroundColor: 'transparent',
+                            borderDash: [5, 5],
+                            tension: 0.4,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            position: 'left',
+                            title: { display: true, text: 'FC (bpm)' }
+                        },
+                        y1: {
+                            type: 'linear',
+                            position: 'right',
+                            title: { display: true, text: 'Stress (x10)' },
+                            grid: { drawOnChartArea: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        async function renderActivitySleepChart() {
+            const res = await fetch('/api/chart-data');
+            const data = await res.json();
+
+            const ctx = document.getElementById('activitySleepChart');
+            new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Patients',
+                        data: data.scatter,
+                        backgroundColor: 'rgba(123,92,255,0.6)',
+                        pointRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { title: { display: true, text: 'Activité (min)' } },
+                        y: { title: { display: true, text: 'FC (bpm)' } }
+                    }
+                }
+            });
+        }
+
+        loadAnalytics();
+    </script>
+</body>
+
+</html>
